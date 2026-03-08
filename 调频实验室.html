@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调频实验室 - 你的感知力探测</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&family=PingFang+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            light: '#FDF8F5', // 柔和暖粉白
+                            DEFAULT: '#E6C5C0', // 莫蘭迪乾玫瑰/茱萸粉
+                            dark: '#B8867F', // 溫暖磚粉/深肉桂色
+                            accent: '#D4A3A3', // 治癒系腮紅粉
+                            text: '#5A4A48', // 暖深灰/咖色
+                            subtext: '#9E8C8A' // 暖灰粉
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif SC"', 'serif'],
+                        sans: ['"PingFang SC"', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.8s ease-out forwards',
+                        'slide-up': 'slideUp 0.8s ease-out forwards',
+                        'ripple': 'ripple 3s infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        ripple: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0.5' },
+                            '100%': { transform: 'scale(2.5)', opacity: '0' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDF8F5;
+            color: #5A4A48;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px rgba(184, 134, 127, 0.08);
+        }
+        .option-btn {
+            transition: all 0.3s ease;
+        }
+        .option-btn:hover, .option-btn:active {
+            background-color: rgba(230, 197, 192, 0.3);
+            border-color: #D4A3A3;
+            transform: translateY(-2px);
+        }
+        .ripple-circle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(212,163,163,0.2) 0%, rgba(255,255,255,0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        /* Custom scrollbar for result page */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E6C5C0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center font-sans relative">
+
+    <!-- Ambient Background -->
+    <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-brand-accent/10 blur-[80px] animate-pulse-slow"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-brand/20 blur-[100px] animate-pulse-slow" style="animation-delay: 2s;"></div>
+    </div>
+
+    <div id="app" class="relative z-10 w-full max-w-md h-[100dvh] sm:h-[85vh] sm:rounded-3xl sm:shadow-2xl bg-[#FDF8F5]/80 backdrop-blur-md overflow-hidden flex flex-col">
+
+        <!-- ================= HOME PAGE ================= -->
+        <div id="view-home" class="flex flex-col h-full p-8 animate-fade-in">
+            <div class="mt-10 mb-8">
+                <p class="text-brand-accent text-xs tracking-[0.3em] uppercase mb-3 font-serif">Jan Lab · Frequency Studio</p>
+                <h1 class="text-3xl font-serif text-brand-text leading-snug mb-4">
+                    调频实验室<br>
+                    <span class="text-2xl text-brand-subtext">为高敏感体质，做一次温柔体检</span>
+                </h1>
+            </div>
+
+            <div class="space-y-4 mb-8 text-brand-subtext text-sm leading-relaxed">
+                <div class="glass-card rounded-2xl p-4 border border-white/70">
+                    <p class="text-xs tracking-[0.25em] uppercase text-brand-accent mb-2">What it does</p>
+                    <p>通过 15 个生活场景问答，绘制你的 <span class="text-brand-dark font-medium">感知力雷达图</span>。</p>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-xs">
+                    <div class="glass-card rounded-2xl px-3 py-3 flex flex-col justify-between">
+                        <p class="text-[11px] text-brand-accent mb-1">01 · 体质速写</p>
+                        <p>一句话看清你的能量底色。</p>
+                    </div>
+                    <div class="glass-card rounded-2xl px-3 py-3 flex flex-col justify-between">
+                        <p class="text-[11px] text-brand-accent mb-1">02 · 雷达分布</p>
+                        <p>感官 / 情绪 / 思维三维度评分。</p>
+                    </div>
+                    <div class="glass-card rounded-2xl px-3 py-3 flex flex-col justify-between">
+                        <p class="text-[11px] text-brand-accent mb-1">03 · 调频处方</p>
+                        <p>为你定制当日小型能量处方。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto pb-8">
+                <div class="glass-card rounded-2xl p-4 mb-4 border border-brand-accent/40">
+                    <p class="text-xs text-brand-subtext mb-2">输入专属兑换码解锁体验</p>
+                    <div class="flex items-center space-x-2">
+                        <input
+                            id="code-input"
+                            type="text"
+                            placeholder="请输入兑换码"
+                            class="flex-1 px-3 py-2 rounded-xl border border-brand-accent/60 bg-white/70 text-sm text-brand-text placeholder:text-brand-subtext focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent transition"
+                            onkeyup="if(event.key === 'Enter') app.unlockWithCode()"
+                        >
+                        <button
+                            onclick="app.unlockWithCode()"
+                            class="px-4 py-2 rounded-xl bg-brand-dark text-white text-sm font-serif tracking-[0.2em] hover:bg-brand-text transition shadow-sm"
+                        >
+                            解锁
+                        </button>
+                    </div>
+                    <p id="code-error" class="text-xs text-red-500 mt-2 min-h-[1rem]"></p>
+                </div>
+                <p class="text-[11px] text-brand-subtext text-center">Curated by @简安Jan lab</p>
+            </div>
+        </div>
+        
+        <!-- ================= LANDING PAGE ================= -->
+        <div id="view-landing" class="hidden flex-col h-full p-8 animate-fade-in">
+            <div class="mt-12 mb-8">
+                <p class="text-brand-accent text-sm tracking-widest uppercase mb-2 font-serif">Frequency Lab</p>
+                <h1 class="text-3xl font-serif text-brand-text leading-tight mb-6">你不是累，<br>你只是拥有<br>“高分辨率”的感知力。</h1>
+            </div>
+            
+            <div class="space-y-4 mb-12 flex-grow text-brand-subtext text-sm leading-relaxed">
+                <p class="flex items-start"><span class="mr-2 text-brand-accent">✦</span> 总是能察觉到空气中微小的情绪起伏？</p>
+                <p class="flex items-start"><span class="mr-2 text-brand-accent">✦</span> 容易被环境中的噪音、光线或气味干扰？</p>
+                <p class="flex items-start mt-6"><span class="mr-2"></span>基于 HSP 理论，深度解析你的微观情绪体质。</p>
+            </div>
+            
+            <div class="mt-auto pb-8">
+                <button onclick="app.startQuiz()" class="w-full bg-brand-dark text-white py-4 rounded-2xl font-serif text-lg tracking-wider hover:bg-brand-text transition shadow-lg shadow-brand-dark/20 flex justify-center items-center">
+                    开启感知力探测
+                </button>
+                <p class="text-center text-xs text-brand-subtext mt-4">已为 12,580 位细腻的女性提供能量调频建议</p>
+            </div>
+        </div>
+
+        <!-- ================= QUIZ PAGE ================= -->
+        <div id="view-quiz" class="hidden flex-col h-full p-6">
+            <div class="flex justify-between items-center mb-8 mt-4">
+                <button onclick="app.prevQuestion()" class="text-brand-subtext hover:text-brand-text transition" id="btn-prev">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <div class="text-brand-accent font-serif tracking-widest text-sm">
+                    <span id="quiz-progress-text">1</span> / 15
+                </div>
+                <div class="w-6"></div> <!-- Spacer -->
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-brand-light rounded-full h-1 mb-10">
+                <div id="quiz-progress-bar" class="bg-brand-accent h-1 rounded-full transition-all duration-500" style="width: 6.66%"></div>
+            </div>
+
+            <div class="flex-grow flex flex-col justify-center animate-fade-in" id="question-container">
+                <p class="text-brand-subtext text-xs mb-3 tracking-widest" id="question-dimension">场景探测</p>
+                <h2 class="text-xl font-serif text-brand-text leading-relaxed mb-8" id="question-text"></h2>
+                
+                <div class="space-y-4" id="options-container">
+                    <!-- Options injected here via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= LOADING PAGE ================= -->
+        <div id="view-loading" class="hidden flex-col h-full items-center justify-center p-8 text-center relative">
+            <div class="relative w-32 h-32 mb-12 flex items-center justify-center">
+                <div class="ripple-circle w-full h-full animate-ripple" style="animation-delay: 0s;"></div>
+                <div class="ripple-circle w-full h-full animate-ripple" style="animation-delay: 1s;"></div>
+                <div class="ripple-circle w-full h-full animate-ripple" style="animation-delay: 2s;"></div>
+                <div class="w-4 h-4 rounded-full bg-brand-accent shadow-[0_0_15px_rgba(212,163,163,0.8)] z-10"></div>
+            </div>
+            <p id="loading-text" class="text-brand-dark font-serif text-lg tracking-wider animate-fade-in h-8">正在收听你内心的回响，请稍后...</p>
+        </div>
+
+        <!-- ================= RESULT PAGE ================= -->
+        <div id="view-result" class="hidden flex-col h-full overflow-y-auto pb-12 bg-[#FFFDFB]">
+            
+            <!-- Header Image / Visual -->
+            <div class="w-full h-48 bg-gradient-to-b from-brand-accent/20 to-transparent relative flex items-end justify-center pb-6">
+                <div class="text-center animate-slide-up">
+                    <p class="text-xs text-brand-subtext tracking-widest uppercase mb-2">你的能量底色</p>
+                    <h1 class="text-3xl font-serif text-brand-dark tracking-wider" id="res-title">海绵体质</h1>
+                    <p class="text-brand-accent text-sm mt-1" id="res-freq">感知频率：68Hz</p>
+                </div>
+            </div>
+
+            <div class="px-6 space-y-8 mt-2 pb-6">
+                
+                <!-- 速写 -->
+                <div class="text-center animate-slide-up" style="animation-delay: 0.1s;">
+                    <p class="text-sm text-brand-text italic leading-relaxed px-4" id="res-sketch">你是人群中天生的“高频接收器”。</p>
+                </div>
+
+                <!-- 雷达图 -->
+                <div class="glass-card rounded-3xl p-6 animate-slide-up" style="animation-delay: 0.2s;">
+                    <div class="relative w-full aspect-square">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 深度解析 -->
+                <div class="animate-slide-up" style="animation-delay: 0.3s;">
+                    <h3 class="font-serif text-lg text-brand-dark mb-4 flex items-center">
+                        <span class="w-1 h-4 bg-brand-accent mr-2 rounded-full"></span> 深度解析
+                    </h3>
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-brand/20">
+                        <h4 class="text-brand-text font-medium mb-3" id="res-insight-title">为什么你总是觉得累？</h4>
+                        <p class="text-brand-subtext text-sm leading-relaxed mb-4" id="res-insight-text">
+                            因为你的“情绪边界”太薄了...
+                        </p>
+                        
+                        <!-- 彩蛋区 -->
+                        <div id="res-easter-eggs" class="space-y-3 mt-4 pt-4 border-t border-brand-light">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 调频方案 -->
+                <div class="animate-slide-up" style="animation-delay: 0.4s;">
+                    <h3 class="font-serif text-lg text-brand-dark mb-4 flex items-center">
+                        <span class="w-1 h-4 bg-brand-dark mr-2 rounded-full"></span> HSP 能量调频方案
+                    </h3>
+                    <div class="glass-card rounded-2xl p-6 space-y-5" id="res-plan-container">
+                        <!-- Injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Share Action -->
+                <div class="pt-6 animate-slide-up" style="animation-delay: 0.5s;">
+                    <button onclick="window.location.reload()" class="w-full bg-brand-dark text-white py-4 rounded-2xl font-serif text-lg tracking-wider hover:bg-brand-text transition shadow-lg">
+                        重新探测
+                    </button>
+                    <button class="w-full mt-4 bg-transparent border border-brand-dark text-brand-dark py-3 rounded-2xl text-sm hover:bg-brand-light transition">
+                        保存报告卡片
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        const quizData = [
+            { id: 1, dimension: 'D1', q: "晚上下班回家，看到明亮的冷光大顶灯一直亮着：", opts: [ {text: "挺好，亮堂", s: 1, oid: 'A'}, {text: "有点晃，但懒得关", s: 3, oid: 'B'}, {text: "莫名烦躁，一定要换暖光灯", s: 5, oid: 'C'} ] },
+            { id: 2, dimension: 'D1', q: "办公室里有人一直小声嚼薯片或按圆珠笔：", opts: [ {text: "无法专注，很想让他停下", s: 5, oid: 'A'}, {text: "听到了，但无所谓", s: 3, oid: 'B'}, {text: "完全没注意过", s: 1, oid: 'C'} ] },
+            { id: 3, dimension: 'D1', q: "关于衣服面料，你会有类似“强迫症”的行为吗？", opts: [ {text: "只要好看，扎一点也没事", s: 1, oid: 'A'}, {text: "面料不对会让我整天不舒服", s: 5, oid: 'B'}, {text: "对标签敏感，剪掉就行", s: 3, oid: 'C'} ] },
+            { id: 4, dimension: 'D1', q: "走进香味极浓、音乐巨大的商场柜台：", opts: [ {text: "没什么特殊感觉", s: 3, oid: 'A'}, {text: "感觉很有活力", s: 1, oid: 'B'}, {text: "嗅觉/听觉被霸凌，想快点走", s: 5, oid: 'C'} ] },
+            { id: 5, dimension: 'D1', q: "结束一整天高强度的社交或会议后：", opts: [ {text: "精神很好，想去火锅续摊", s: 1, oid: 'A'}, {text: "挺累，回家躺会儿就好", s: 3, oid: 'B'}, {text: "能量归零，一句话都不想说", s: 5, oid: 'C'} ] },
+            
+            { id: 6, dimension: 'D2', q: "走进一个气氛很僵（比如有人刚吵过架）的房间：", opts: [ {text: "察觉不到，该干嘛干嘛", s: 1, oid: 'A'}, {text: "感觉不对劲，但关我屁事", s: 3, oid: 'B'}, {text: "瞬间紧绷，甚至想反思自己", s: 5, oid: 'C'} ] },
+            { id: 7, dimension: 'D2', q: "听到闺蜜哭诉或看感人短视频时：", opts: [ {text: "仿佛自己也经历了一遍", s: 5, oid: 'A'}, {text: "挺同情的，安慰几句", s: 3, oid: 'B'}, {text: "帮她分析解决办法", s: 1, oid: 'C'} ] },
+            { id: 8, dimension: 'D2', q: "感觉到路人在盯着你看（哪怕对方没恶意）：", opts: [ {text: "稍微理一下头发", s: 3, oid: 'A'}, {text: "没感觉，看就看呗", s: 1, oid: 'B'}, {text: "极其不自在，动作变僵硬", s: 5, oid: 'C'} ] },
+            { id: 9, dimension: 'D2', q: "面对别人的求助（哪怕你现在很忙）：", opts: [ {text: "直接拒绝：“没空”", s: 1, oid: 'A'}, {text: "很难说“不”，怕对方尴尬", s: 5, oid: 'B'}, {text: "纠结一下，实在推不掉再帮", s: 3, oid: 'C'} ] },
+            { id: 10, dimension: 'D2', q: "被上司或长辈当众指出了一个很小的失误：", opts: [ {text: "改了就行，转头就忘", s: 1, oid: 'A'}, {text: "有点不爽，但很快调整好", s: 3, oid: 'B'}, {text: "接下来几小时反复“复盘”", s: 5, oid: 'C'} ] },
+            
+            { id: 11, dimension: 'D3', q: "做大决定（如离职/买房）之前：", opts: [ {text: "反复推演所有失败的可能", s: 5, oid: 'A'}, {text: "分析利弊再决定", s: 3, oid: 'B'}, {text: "凭直觉，想做就做了", s: 1, oid: 'C'} ] },
+            { id: 12, dimension: 'D3', q: "对方语气稍微冷了一点点，你会：", opts: [ {text: "对方可能累了，不关我事", s: 1, oid: 'A'}, {text: "稍微想一下，睡一觉就好了", s: 3, oid: 'B'}, {text: "琢磨一整晚，觉得关系裂了", s: 5, oid: 'C'} ] },
+            { id: 13, dimension: 'D3', q: "对你来说，真正能让你感到“放松”的是：", opts: [ {text: "户外运动，流汗的感觉", s: 3, oid: 'A'}, {text: "热闹的聚会和聊天", s: 1, oid: 'B'}, {text: "独处，不被打扰的安静空间", s: 5, oid: 'C'} ] },
+            { id: 14, dimension: 'D3', q: "原本定好的聚会临时取消了，你的第一反应：", opts: [ {text: "太好了，终于能回家躺着了", s: 1, oid: 'A'}, {text: "节奏被打乱，有点焦虑", s: 5, oid: 'B'}, {text: "稍微遗憾，重排计划", s: 3, oid: 'C'} ] },
+            { id: 15, dimension: 'D3', q: "观察一朵花或一件首饰时：", opts: [ {text: "挺好看，挺显白的", s: 1, oid: 'A'}, {text: "它值多少钱，什么牌子", s: 3, oid: 'B'}, {text: "联想到生命力或它背后的故事", s: 5, oid: 'C'} ] }
+        ];
+
+        const reportContent = {
+            sponge: {
+                title: "海绵体质", en: "Sponge Type", freq: "68Hz（高频共振）",
+                sketch: "你是人群中天生的“高频接收器”。你不仅能嗅到空气中细微的味道，更能瞬间察觉到房间里他人未说出口的低落与尴尬。",
+                insightTitle: "为什么你总是觉得累？",
+                insightText: "因为你的“情绪边界”太薄了。你对他人的痛苦有着极强的共情力，这让你成为一个极好的倾听者，但也让你像海绵一样，不知调觉吸附了太多的负能量。你的累，不是因为体力透支，而是因为你的感知系统随时处于“最高分辨率”的满载状态，提前耗尽了精神电池。请记住，敏感是你的天赋，但你需要学会为它建一座城墙。"
+            },
+            prism: {
+                title: "棱镜体质", en: "Prism Type", freq: "42Hz（中频感知）",
+                sketch: "你是人群中那种“体面的敏锐者”。你拥有一层透明且坚韧的滤镜，能折射光芒，也懂得适度保护自己。",
+                insightTitle: "为什么你偶尔会感到紧绷？",
+                insightText: "你在社交和工作中往往表现得游刃有余，但这其实是消耗暗能量换来的“体面”。你既不像海绵那样照单全收，也不像绝缘体那样毫不在意。你夹在中间，努力维持着周遭关系的平衡与和谐。你最大的内耗来源，是想要掌控所有细节、扮演好每一个角色，导致你的“棱镜”因为过度折射光线而悄悄发烫。"
+            },
+            insulated: {
+                title: "绝缘体质", en: "Insulated Type", freq: "22Hz（低频稳定）",
+                sketch: "你拥有一颗极其强大的大心脏。外界的风吹草动很难干扰你的磁场，你总是显得那么清醒、理智、且情绪稳定。",
+                insightTitle: "为什么你有时候会觉得生活有些平淡？",
+                insightText: "钝感力是你的超级护盾，它让你免受外界恶意和焦虑的侵扰。你不容易内耗，行动力强，是朋友眼中的“定海神针”。但绝缘体质的另一面是，这层厚厚的护盾有时也会阻挡生活里的微光和火花，让你觉得日子像是一杯温吞的白开水，缺乏生机和惊喜。你的充电方式不是为了“休息”，而是为了“重新连接世界”。"
+            }
+        };
+
+        const plans = {
+            sponge: {
+                D1: { name: "专属感官回血方案", acts: [{t: "物理静默仪式", d: "每天下班后，给自己制造15分钟的“深海模式”。关灯、戴上降噪耳机（不放音乐），在绝对的黑暗与安静中感受呼吸。"}, {t: "触觉安抚", d: "你的神经末梢极易疲惫，换掉那些粗糙的棉麻，穿上最柔软的纯棉或真丝家居服，身体的舒适感能直接降低大脑的报警级别。"}] },
+                D2: { name: "专属人际隔离方案", acts: [{t: "建立“透明结界”", d: "当感觉到身边人情绪低压时，在心里对自己默念：“这是Ta的课题，不是我的。”必要时，物理走开去趟洗手间，阻断情绪吸收。"}, {t: "退群/免打扰仪式", d: "关掉那些让你焦虑的社交群消息。你的善良很贵，不要用来滋养那些只会单向消耗你的人。"}] },
+                D3: { name: "专属思维停表方案", acts: [{t: "“无意义”的体力活", d: "你的大脑太喜欢过度加工信息了。去洗碗、拖地、或者修剪植物。用具体、单一的肢体动作，强行拔掉大脑疯狂运转的电源。"}, {t: "视觉断舍离", d: "清理手机桌面，换一张色彩极其干净（如纯色、极简）的壁纸，降低视觉信息输入，能立刻缓解你的内耗。"}] }
+            },
+            prism: {
+                D1: { name: "专属感官回血方案", acts: [{t: "调频小练习", d: "找一个远眺点（窗外的树或建筑），将视线焦点从眼前的屏幕推到最远。这能强行重置你高度紧绷的“细节探测器”。"}, {t: "嗅觉重置", d: "你的感官被城市的工业味填满了。买一支木质调（如冷杉、檀香）的精油，在手腕处点涂，用自然的气息把自己拉回松弛状态。"}] },
+                D2: { name: "专属人际隔离方案", acts: [{t: "创造“半透膜”空间", d: "周末去一家陌生的咖啡馆或书店待着。你需要这种“有人的孤独感”——既能感受到鲜活的生活气息，又不需要与任何人产生实质性的人际互动。"}, {t: "微小的“得罪人”练习", d: "尝试在今天的一件小事上，温柔但坚定地拒绝别人的请求，体验一次“原来拒绝之后，天真的没有塌下来”的释然。"}] },
+                D3: { name: "专属思维停表方案", acts: [{t: "微小的“失控”仪式", d: "棱镜体质往往追求完美和秩序感。试着做件打破常规的小事：下班不看导航漫无目的地走两站路，或者故意发一条不带标点符号的朋友圈，脱敏你的控制欲。"}, {t: "书写清空法", d: "把脑子里正在纠结的利弊清单全部写在纸上，然后揉成一团扔掉。告诉大脑：“我已经处理过了，现在可以关机了。”"}] }
+            },
+            insulated: {
+                D1: { name: "专属感官唤醒方案", acts: [{t: "感官冲击法", d: "去吃一顿极度丰富、辛辣或酸爽的异域美食，用强烈的味觉刺激来唤醒沉睡的感知力。"}, {t: "冷热交替浴", d: "尝试在洗澡结束前用微凉的水冲洗10秒钟，感受皮肤毛孔瞬间收缩的生命力，这会让你有种“通电”般的清醒。"}] },
+                D2: { name: "专属情绪火花方案", acts: [{t: "沉浸式共情练习", d: "挑一部评分极高、后劲极大的文艺电影，关掉手机，不带批判地随着剧情大哭或大笑一场，给情绪一个合法释放的出口。"}, {t: "深度的 1v1 对话", d: "约一个你最信任的朋友，跳过所有的寒暄和八卦，直接聊聊最近的困惑或野心，你需要深度的灵魂碰撞来获取能量。"}] },
+                D3: { name: "专属思维重燃方案", acts: [{t: "身体爆发式挑战", d: "你的大脑太冷静了，把它交给身体吧！去参加一场高强度的拳击课、飞盘或燃脂舞，在流汗和心跳加速中感受血液的奔流。"}, {t: "硬核逻辑建构", d: "挑战一个复杂的乐高模型、高难度拼图，或者研究一门全新的硬核技能（如简单的编程或经济学），在纯粹的理性建构中获得满足感。"}] }
+            }
+        };
+
+        const easterEggsLogic = [
+            { q: 3, o: 'B', text: "👗 你对衣物的敏感，其实是对生活品质的诚实。今晚换上那件最软的旧T恤或真丝睡衣吧，身体比大脑更需要安抚。" },
+            { q: 5, o: 'C', text: "🔋 社交后的“断电”是你身体的自我保护。别勉强自己回复那些不紧急的信息，消失几小时，世界不会塌。" },
+            { q: 9, o: 'B', text: "🛡️ 学会拒绝并不可耻。试着说一次“不好意思我现在不方便”，你会发现，真正爱你的人不会因此离开你。" },
+            { q: 12, o: 'C', text: "🎧 别人的一句冷语，不代表你做错了什么。今晚睡前戴上眼罩，那是你和外界杂音的物理边界。" },
+            { q: 15, o: 'C', text: "🌸 你眼中的世界色彩比别人丰富。买一束你喜欢的花放在床头吧，这种“无用的美感”是你专属的能量源泉。" },
+            { q: 2, o: 'A', text: "🔇 你不是挑剔，是你的大脑过滤功能太强。备一副静音耳塞在包里，那是你在喧闹城市里的移动避风港。" },
+            { q: 6, o: 'C', text: "📡 你对情绪的“雷达”太灵敏了。试着告诉自己：那是别人的情绪，我不必为它买单。" },
+            { q: 13, o: 'C', text: "🧘‍♀️ 独处是你回血的唯一途径。每周给自己留出1小时的“手机飞行模式”，那是你和灵魂的深度对话。" },
+            { q: 10, o: 'C', text: "🍰 小失误不代表整个人生失败。去喝一杯温热的牛奶或吃个甜品，让多巴胺把那些尴尬的复盘冲掉。" },
+            { q: 14, o: 'A', text: "🛋️ 虽然你有些社恐，但这种“临时计划取消”带来的窃喜，说明你真的很需要私人时间。去心安理得地虚度光阴吧。" }
+        ];
+
+        const loadingTexts = [
+            "正在收听你内心的回响，请稍后...",
+            "正在为你过滤世界的杂音...",
+            "正在整理你跳跃的感知碎片，它们真美..."
+        ];
+
+        let state = {
+            currentQIndex: 0,
+            answers: [], // {qId, score, oid, dimension}
+            chartInstance: null,
+            unlocked: false
+        };
+
+        const dom = {
+            viewHome: document.getElementById('view-home'),
+            viewLanding: document.getElementById('view-landing'),
+            viewQuiz: document.getElementById('view-quiz'),
+            viewLoading: document.getElementById('view-loading'),
+            viewResult: document.getElementById('view-result'),
+            
+            qText: document.getElementById('question-text'),
+            qDim: document.getElementById('question-dimension'),
+            optsContainer: document.getElementById('options-container'),
+            progBar: document.getElementById('quiz-progress-bar'),
+            progText: document.getElementById('quiz-progress-text'),
+            btnPrev: document.getElementById('btn-prev'),
+            
+            loadingText: document.getElementById('loading-text'),
+            codeInput: document.getElementById('code-input'),
+            codeError: document.getElementById('code-error')
+        };
+
+        const app = {
+            switchView(viewId) {
+                ['view-home', 'view-landing', 'view-quiz', 'view-loading', 'view-result'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if(!el) return;
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                });
+                const target = document.getElementById(viewId);
+                if(target) {
+                    target.classList.remove('hidden');
+                    target.classList.add('flex');
+                }
+            },
+
+            unlockWithCode() {
+                if(!dom.codeInput) return;
+                const val = dom.codeInput.value.trim().toLowerCase();
+                if(val === 'janlab') {
+                    state.unlocked = true;
+                    dom.codeError.innerText = '';
+                    dom.codeInput.classList.remove('border-red-400');
+                    dom.codeInput.classList.add('border-brand-accent');
+                    this.switchView('view-landing');
+                } else {
+                    dom.codeError.innerText = '兑换码不正确，请检查后再试。';
+                    dom.codeInput.classList.remove('border-brand-accent');
+                    dom.codeInput.classList.add('border-red-400');
+                }
+            },
+
+            startQuiz() {
+                state.currentQIndex = 0;
+                state.answers = [];
+                this.renderQuestion();
+                this.switchView('view-quiz');
+            },
+
+            renderQuestion() {
+                const q = quizData[state.currentQIndex];
+                
+                // Animation reset
+                dom.qText.parentElement.classList.remove('animate-fade-in');
+                void dom.qText.parentElement.offsetWidth; // trigger reflow
+                dom.qText.parentElement.classList.add('animate-fade-in');
+
+                let dimText = "感官探测";
+                if(q.dimension === 'D2') dimText = "情绪接收";
+                if(q.dimension === 'D3') dimText = "内在处理";
+                
+                dom.qDim.innerText = `[ ${dimText} ]`;
+                dom.qText.innerText = `${q.id}. ${q.q}`;
+                
+                dom.optsContainer.innerHTML = '';
+                q.opts.forEach((opt) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-5 rounded-2xl glass-card option-btn text-brand-text text-sm leading-relaxed border border-transparent";
+                    btn.innerText = opt.text;
+                    btn.onclick = () => this.selectOption(q.id, opt.s, opt.oid, q.dimension);
+                    
+                    // Highlight if already answered (when going back)
+                    const existingAns = state.answers.find(a => a.qId === q.id);
+                    if(existingAns && existingAns.oid === opt.oid) {
+                        btn.classList.add('bg-brand-light', 'border-brand-accent');
+                    }
+                    
+                    dom.optsContainer.appendChild(btn);
+                });
+
+                dom.progBar.style.width = `${((state.currentQIndex + 1) / 15) * 100}%`;
+                dom.progText.innerText = state.currentQIndex + 1;
+                
+                dom.btnPrev.style.visibility = state.currentQIndex === 0 ? 'hidden' : 'visible';
+            },
+
+            prevQuestion() {
+                if(state.currentQIndex > 0) {
+                    state.currentQIndex--;
+                    this.renderQuestion();
+                }
+            },
+
+            selectOption(qId, score, oid, dimension) {
+                // Save answer
+                const existingIdx = state.answers.findIndex(a => a.qId === qId);
+                if(existingIdx >= 0) {
+                    state.answers[existingIdx] = {qId, score, oid, dimension};
+                } else {
+                    state.answers.push({qId, score, oid, dimension});
+                }
+
+                if(state.currentQIndex < quizData.length - 1) {
+                    state.currentQIndex++;
+                    setTimeout(() => this.renderQuestion(), 200); // slight delay for feel
+                } else {
+                    this.finishQuiz();
+                }
+            },
+
+            finishQuiz() {
+                this.switchView('view-loading');
+                
+                let textIdx = 0;
+                const textInterval = setInterval(() => {
+                    textIdx = (textIdx + 1) % loadingTexts.length;
+                    
+                    dom.loadingText.classList.remove('animate-fade-in');
+                    void dom.loadingText.offsetWidth;
+                    dom.loadingText.classList.add('animate-fade-in');
+                    dom.loadingText.innerText = loadingTexts[textIdx];
+                }, 2000);
+
+                setTimeout(() => {
+                    clearInterval(textInterval);
+                    this.generateReport();
+                }, 4500);
+            },
+
+            generateReport() {
+                // Calculate Scores
+                let total = 0;
+                let scores = { D1: 0, D2: 0, D3: 0 };
+                
+                state.answers.forEach(a => {
+                    total += a.score;
+                    scores[a.dimension] += a.score;
+                });
+
+                // Determine Type
+                let typeKey = 'insulated';
+                if(total >= 36 && total <= 55) typeKey = 'prism';
+                if(total >= 56) typeKey = 'sponge';
+
+                // Find highest dimension
+                let highestDim = 'D1';
+                let maxScore = scores.D1;
+                if(scores.D2 > maxScore) { highestDim = 'D2'; maxScore = scores.D2; }
+                if(scores.D3 > maxScore) { highestDim = 'D3'; maxScore = scores.D3; }
+
+                // Collect Easter Eggs
+                let eggs = [];
+                easterEggsLogic.forEach(eggDef => {
+                    const ans = state.answers.find(a => a.qId === eggDef.q);
+                    if(ans && ans.oid === eggDef.o) {
+                        eggs.push(eggDef.text);
+                    }
+                });
+
+                this.renderResultView(typeKey, highestDim, scores, eggs);
+                this.switchView('view-result');
+            },
+
+            renderResultView(typeKey, highestDim, scores, eggs) {
+                const data = reportContent[typeKey];
+                
+                document.getElementById('res-title').innerText = data.title;
+                document.getElementById('res-freq').innerText = `感知频率：${data.freq}`;
+                document.getElementById('res-sketch').innerText = data.sketch;
+                document.getElementById('res-insight-title').innerText = data.insightTitle;
+                document.getElementById('res-insight-text').innerText = data.insightText;
+
+                // Render Eggs
+                const eggContainer = document.getElementById('res-easter-eggs');
+                eggContainer.innerHTML = '';
+                if(eggs.length > 0) {
+                    eggs.slice(0, 3).forEach(eggText => { // Show max 3 eggs to not overload
+                        const p = document.createElement('p');
+                        p.className = "text-brand-dark text-sm bg-brand-light/50 p-3 rounded-xl";
+                        p.innerText = eggText;
+                        eggContainer.appendChild(p);
+                    });
+                } else {
+                    eggContainer.style.display = 'none';
+                }
+
+                // Render Plan
+                const planData = plans[typeKey][highestDim];
+                const planContainer = document.getElementById('res-plan-container');
+                planContainer.innerHTML = `<h4 class="text-brand-dark font-medium border-b border-brand-accent/30 pb-2 mb-3">📍 ${planData.name}</h4>`;
+                
+                planData.acts.forEach(act => {
+                    const div = document.createElement('div');
+                    div.innerHTML = `
+                        <p class="font-medium text-brand-text text-sm mb-1">✦ ${act.t}</p>
+                        <p class="text-brand-subtext text-xs leading-relaxed pl-4">${act.d}</p>
+                    `;
+                    planContainer.appendChild(div);
+                });
+
+                // Render Chart
+                this.renderRadarChart(scores);
+            },
+
+            renderRadarChart(scores) {
+                const ctx = document.getElementById('radarChart').getContext('2d');
+                
+                if(state.chartInstance) {
+                    state.chartInstance.destroy();
+                }
+
+                // Normalize for visualization (max is 25 per dimension)
+                const data = [scores.D1, scores.D2, scores.D3];
+
+                Chart.defaults.font.family = '"PingFang SC", sans-serif';
+                Chart.defaults.color = '#9E8C8A';
+
+                state.chartInstance = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['感官敏锐度', '情绪共振力', '深度加工力'],
+                        datasets: [{
+                            label: '感知力分布',
+                            data: data,
+                            backgroundColor: 'rgba(212, 163, 163, 0.35)', // brand-accent transparent
+                            borderColor: '#D4A3A3',
+                            pointBackgroundColor: '#B8867F',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: '#B8867F',
+                            pointRadius: 3,
+                            pointHoverRadius: 5,
+                            borderWidth: 1.5,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: {
+                            duration: 900,
+                            easing: 'easeOutQuad'
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            intersect: true
+                        },
+                        scales: {
+                            r: {
+                                angleLines: {
+                                    color: 'rgba(230, 197, 192, 0.3)' // brand-light
+                                },
+                                grid: {
+                                    color: 'rgba(230, 197, 192, 0.2)'
+                                },
+                                pointLabels: {
+                                    font: {
+                                        size: 11
+                                    }
+                                },
+                                ticks: {
+                                    display: false, // hide internal numbers
+                                    min: 0,
+                                    max: 25
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                enabled: true,
+                                backgroundColor: 'rgba(90, 74, 72, 0.9)',
+                                titleColor: '#FDF8F5',
+                                bodyColor: '#FDF8F5',
+                                displayColors: false,
+                                padding: 8,
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed.r ?? context.parsed;
+                                        return `${label}：${value} 分`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        };
+
+        // Initialize background animation script (optional subtle movement)
+        // 默认进入主页，等待输入兑换码 Jan lab
+        app.switchView('view-home');
+    </script>
+</body>
+</html>
